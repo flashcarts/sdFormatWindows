@@ -68,7 +68,7 @@ int BlockDev::open(const char *const path, const bool /* rw */) noexcept
 		// Get disk size
 		DISK_GEOMETRY_EX diskGeometryEx;
 		u64 diskSize;
-		if(!DeviceIoControl(handle, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, nullptr, 0, &diskGeometryEx, sizeof(diskGeometryEx), nullptr, nullptr))
+		if(!DeviceIoControl(handle, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, nullptr, 0, &diskGeometryEx, sizeof(diskGeometryEx), &bytesReturned, nullptr))
 		{
 			printf("Error retrieving disk size\n");
 			res = GetLastError();
