@@ -55,7 +55,8 @@ static void DisplayDriveSize(HWND hwnd) {
 
     DISK_GEOMETRY_EX diskGeometryEx;
     double diskSize;
-    if(!DeviceIoControl(handle, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, nullptr, 0, &diskGeometryEx, sizeof(diskGeometryEx), nullptr, nullptr)) {
+    DWORD bytesReturned = 0;
+    if(!DeviceIoControl(handle, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, nullptr, 0, &diskGeometryEx, sizeof(diskGeometryEx), &bytesReturned, nullptr)) {
         SetDlgItemTextA(hwnd, IDC_DRIVE_SIZE, "Can't get SD size");
         CloseHandle(handle);
         return;
