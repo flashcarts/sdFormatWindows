@@ -36,7 +36,11 @@ bool isDriveUsable(const std::string& driveLabel) {
     bool hasStorage = DeviceIoControl(handle, IOCTL_STORAGE_CHECK_VERIFY2, NULL, 0, NULL, 0, &bytes, NULL);
 
     CloseHandle(handle);
-    return dev.RemovableMedia && hasStorage;
+
+    STORAGE_BUS_TYPE busType = dev.BusType;
+    bool allowedStorageType = busType == BusTypeSd || busType == BusTypeMmc || busType == BusTypeUsb || busType == BusTypeUnknown;
+
+    return dev.RemovableMedia && hasStorage && allowedStorageType;
 }
 
 static void retrieveAllActiveDrives(void) {
