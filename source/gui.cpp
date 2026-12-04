@@ -19,7 +19,7 @@ static int driveLtrIdx = -1;
 static bool forceFat32 = false;
 static bool force32KiB = false;
 
-static bool isDriveUsable(const std::string& driveLabel) {
+bool isDriveUsable(const std::string& driveLabel) {
     std::string fullPath =  "\\\\.\\" + driveLabel;
     HANDLE handle = CreateFileA(fullPath.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
     if(handle == INVALID_HANDLE_VALUE) return false;

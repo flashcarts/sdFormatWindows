@@ -146,7 +146,12 @@ int main(int argc, char * argv[])
 	try
 	{
 		setVerboseMode(flags.verbose);
-		res = formatSd(devPath, label, flags, overrTotSec);
+		if(isDriveUsable(devPath)) {
+			res = formatSd(devPath, label, flags, overrTotSec);
+		} else {
+			fprintf(stderr, "Selected drive is not suitable for formatting. Aborting...\n");
+			res = ERR_INVALID_ARG;
+		}
 	}
 	catch(const std::exception &e)
 	{
