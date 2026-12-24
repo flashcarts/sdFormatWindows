@@ -175,10 +175,15 @@ static void OnFormatButtonClick(HWND hwnd) {
         return;
     }
 
+    // stop polling device changes temporarily
+    KillTimer(hwnd, IDT_MEDIA_TIMER);
+
     switch(MessageBox(hwnd, "This will ERASE ALL DATA on this drive! Press Yes to continue", "Warning", MB_YESNO | MB_ICONWARNING)) {
         case IDCANCEL:
         case IDNO:
             MessageBox(hwnd, "Format has been cancelled.", "Info", MB_OK | MB_ICONINFORMATION);
+            // start polling for device changes again
+            SetTimer(hwnd, IDT_MEDIA_TIMER, 1000, NULL);
             return;
     }
 
@@ -203,6 +208,8 @@ static void OnFormatButtonClick(HWND hwnd) {
         MessageBox(hwnd, "Format successful.", "Success", MB_OK | MB_ICONINFORMATION);
 
     CloseConsoleWindow();
+    // start polling for device changes again
+    SetTimer(hwnd, IDT_MEDIA_TIMER, 1000, NULL);
 }
 
 static INT_PTR CALLBACK DialogProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
