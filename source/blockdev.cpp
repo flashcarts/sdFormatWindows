@@ -8,6 +8,7 @@
 #include <fcntl.h>     // open()...
 #include <sys/stat.h>  // S_IRUSR, S_IWUSR...
 #include "types.h"
+#include "errors.h"
 #include "blockdev.h"
 
 #include <string>
@@ -108,6 +109,7 @@ int BlockDev::open(const char *const path, const bool /* rw */) noexcept
 	if(res != 0)
 	{
 		printf("Failed to open block device, GetLastError(): %d\n", res);
+		displayWindowsError(res);
 		if(handle != INVALID_HANDLE_VALUE) {
 			CloseHandle(handle);
 			handle = INVALID_HANDLE_VALUE;
@@ -140,8 +142,11 @@ int BlockDev::read(void *buf, const u64 sector, const u64 count) const noexcept
 		totSize -= _read;
 	}
 
-	if(res == 0)
+	if(res != 0)
+	{
 		printf("Failed to read from block device, GetLastError() == %d\n", res);
+		displayWindowsError(res);
+	}
 	return res;
 }
 
@@ -172,7 +177,10 @@ int BlockDev::write(const void *buf, const u64 sector, const u64 count) noexcept
 	}
 
 	if(res != 0)
+	{
 		printf("Failed to write to block device, GetLastError() == %d\n", res);
+		displayWindowsError(res);
+	}
 	return res;
 }
 
@@ -188,29 +196,40 @@ int BlockDev::eraseAll(const bool /* secure */) /* const */ noexcept
 	CREATE_DISK diskStruct = {};
 	diskStruct.PartitionStyle = PARTITION_STYLE_MBR;
 
-	if(!DeviceIoControl(m_handle, IOCTL_DISK_CREATE_DISK, &diskStruct, sizeof(CREATE_DISK), NULL, 0, &bytesReturned, NULL))
-	{
-		res = GetLastError();
-		printf("Failed to discard all data on device, GetLastError() = %d\n", res);
-		return res;
-	}
+	do {
+		if(!DeviceIoControl(m_handle, IOCTL_DISK_CREATE_DISK, &diskStruct, sizeof(CREATE_DISK), NULL, 0, &bytesReturned, NULL))
+		{
+			res = GetLastError();
+			printf("Failed to discard all data on device\n");
+			break;
+		}
 
-	// we must reopen drive for Windows to detect that the partition table is gone
-	// Unlock volume.
-	if (!DeviceIoControl(m_handle, FSCTL_UNLOCK_VOLUME, NULL, 0, NULL, 0, &bytesReturned, NULL)) {
-		res = GetLastError();
-		printf("Error unlocking volume, GetLastError() == %d\n", res);
-		return res;
-	}
+		// we must reopen drive for Windows to detect that the partition table is gone
+		// Unlock volume.
+		if (!DeviceIoControl(m_handle, FSCTL_UNLOCK_VOLUME, NULL, 0, NULL, 0, &bytesReturned, NULL)) {
+			res = GetLastError();
+			printf("Error unlocking volume\n");
+			break;
+		}
 
-	while(CloseHandle(m_handle) == 0);
+		while(CloseHandle(m_handle) == 0);
 
-	// reopen the handle. Now Windows should let us do anything
-	m_handle = CreateFile(pDrvPath.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_NO_BUFFERING, nullptr);
-	if (m_handle == INVALID_HANDLE_VALUE)
-	{
-		res = GetLastError();
-		printf("Failed to reopen drive handle\n");
+		// reopen the handle. Now Windows should let us do anything
+		m_handle = CreateFile(pDrvPath.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_NO_BUFFERING, nullptr);
+		if (m_handle == INVALID_HANDLE_VALUE)
+		{
+			res = GetLastError();
+			printf("Error re-opening drive handle\n");
+		}
+	} while(0);
+
+	if (res != 0) {
+		printf("Failed to erase the device, GetLastError() == %d\n", res);
+		displayWindowsError(res);
+		if (m_handle != INVALID_HANDLE_VALUE) {
+			CloseHandle(m_handle);
+			m_handle = INVALID_HANDLE_VALUE;
+		}
 	}
 
 	return res;

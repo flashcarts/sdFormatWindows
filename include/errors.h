@@ -1,4 +1,5 @@
 #pragma once
+#include <windows.h>
 
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2023 profi200
@@ -18,3 +19,5 @@ enum
 	ERR_EXCEPTION     =  9,
 	ERR_UNK_EXCEPTION = 10
 };
+
+void displayWindowsError(DWORD error_code);
