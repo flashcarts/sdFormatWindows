@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "errors.h"
 #include "format.h"
 #include "resource.h"
 #include "types.h"
@@ -199,9 +200,14 @@ static void OnFormatButtonClick(HWND hwnd) {
     int rc = formatSd(allActiveDrives.at(driveLtrIdx).c_str(), label, flags, 0);
     if (rc != 0)
     {
-        std::string errormsg = "Format failed. Error " + std::to_string(rc);
+        std::string errormsg = "Format failed: Error code " + std::to_string(rc) + "\n";
         printf(errormsg.c_str());
-        printf("\n");
+
+        if (rc > 0 && rc <= ERR_UNK_EXCEPTION)
+            errormsg += error_description[rc] + "\nSee the console for more details.";
+        else
+            errormsg += "Unknown error occurred.";
+
         MessageBox(hwnd, errormsg.c_str(), "Error", MB_OK | MB_ICONERROR);
     }
     else
