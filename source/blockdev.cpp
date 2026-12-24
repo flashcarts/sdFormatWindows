@@ -31,7 +31,7 @@ int BlockDev::open(const char *const path, const bool /* rw */) noexcept
 	do
 	{
 		// Get the physical drive number that this drive letter resides in
-		HANDLE handle = CreateFile(fullPath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_NO_BUFFERING, nullptr);
+		handle = CreateFile(fullPath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_NO_BUFFERING, nullptr);
 		if (handle == INVALID_HANDLE_VALUE)
 		{
 			printf("Failed to open drive handle\n");
@@ -39,8 +39,17 @@ int BlockDev::open(const char *const path, const bool /* rw */) noexcept
 			break;
 		}
 
-		STORAGE_DEVICE_NUMBER number;
 		DWORD bytesReturned = 0;
+
+		// check if device is read only
+		if(!DeviceIoControl(handle, IOCTL_DISK_IS_WRITABLE, NULL, 0, NULL, 0, &bytesReturned, nullptr))
+		{
+			printf("Error, the selected drive is read-only\n");
+			res = GetLastError();
+			break;
+		}
+
+		STORAGE_DEVICE_NUMBER number;
 		if (!DeviceIoControl(handle, IOCTL_STORAGE_GET_DEVICE_NUMBER, nullptr, 0, &number, sizeof(number), &bytesReturned, nullptr))
 		{
 			printf("Failed to get physical drive number\n");
