@@ -27,26 +27,16 @@ bool isDriveUsable(const std::string& driveLabel) {
     HANDLE handle = CreateFileA(fullPath.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
     if(handle == INVALID_HANDLE_VALUE) return false;
 
-    STORAGE_PROPERTY_QUERY query{};
-    query.PropertyId = StorageDeviceProperty;
-    query.QueryType = PropertyStandardQuery;
-
-    STORAGE_DEVICE_DESCRIPTOR dev{};
+    // check if drive has storage
     DWORD bytes;
-
-    if(!DeviceIoControl(handle, IOCTL_STORAGE_QUERY_PROPERTY, &query, sizeof(query), &dev, sizeof(dev), &bytes, NULL)) {
-        CloseHandle(handle);
-        return false;
-    }
-
     bool hasStorage = DeviceIoControl(handle, IOCTL_STORAGE_CHECK_VERIFY2, NULL, 0, NULL, 0, &bytes, NULL);
-
     CloseHandle(handle);
 
-    STORAGE_BUS_TYPE busType = dev.BusType;
-    bool allowedStorageType = busType == BusTypeSd || busType == BusTypeMmc || busType == BusTypeUsb || busType == BusTypeUnknown;
+    // check if drive is removable
+    fullPath += "\\";
+    UINT driveType = GetDriveTypeA(fullPath.c_str());
 
-    return dev.RemovableMedia && hasStorage && allowedStorageType;
+    return driveType == DRIVE_REMOVABLE && hasStorage;
 }
 
 static void DisplayDriveSize(HWND hwnd) {
